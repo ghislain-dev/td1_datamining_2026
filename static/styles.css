@@ -1,0 +1,115 @@
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #071b2c;
+    color: #eaf4ff;
+}
+
+.container {
+    width: 88%;
+    max-width: 1050px;
+    margin: 30px auto;
+}
+
+header {
+    text-align: center;
+    margin-bottom: 25px;
+}
+
+header h1 {
+    margin-bottom: 8px;
+}
+
+.card, .info, .result-card {
+    background: #102f49;
+    border: 1px solid #1aa8d8;
+    border-radius: 16px;
+    padding: 25px;
+    margin-bottom: 20px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(220px, 1fr));
+    gap: 18px;
+}
+
+label {
+    display: flex;
+    flex-direction: column;
+    font-weight: bold;
+    gap: 8px;
+}
+
+input {
+    padding: 12px;
+    border-radius: 10px;
+    border: 1px solid #6fb6d8;
+    font-size: 16px;
+}
+
+button, .back {
+    margin-top: 25px;
+    display: inline-block;
+    background: #1aa8d8;
+    color: white;
+    padding: 14px 22px;
+    border-radius: 12px;
+    border: none;
+    font-weight: bold;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+button:hover, .back:hover {
+    background: #1488b1;
+}
+
+.result-card {
+    text-align: center;
+}
+
+.scores {
+    display: flex;
+    justify-content: center;
+    gap: 30px;
+    margin: 25px 0;
+}
+
+.scores div {
+    background: #071b2c;
+    padding: 25px;
+    border-radius: 14px;
+    width: 220px;
+}
+
+.number {
+    display: block;
+    font-size: 34px;
+    font-weight: bold;
+    margin-bottom: 8px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    border-bottom: 1px solid #356783;
+    padding: 12px;
+    text-align: left;
+}
+
+@media (max-width: 700px) {
+    .grid, .scores {
+        grid-template-columns: 1fr;
+        display: block;
+    }
+
+    .scores div {
+        width: auto;
+        margin-bottom: 15px;
+    }
+}

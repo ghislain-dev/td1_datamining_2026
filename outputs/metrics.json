@@ -1,0 +1,17 @@
+{
+    "accuracy": 0.758,
+    "precision": 0.726,
+    "recall": 0.752,
+    "f1_score": 0.739,
+    "confusion_matrix": [
+        [
+            100,
+            31
+        ],
+        [
+            27,
+            82
+        ]
+    ],
+    "classification_report": "              precision    recall  f1-score   support\n\n       Échec       0.79      0.76      0.78       131\n    Réussite       0.73      0.75      0.74       109\n\n    accuracy                           0.76       240\n   macro avg       0.76      0.76      0.76       240\nweighted avg       0.76      0.76      0.76       240\n"
+}

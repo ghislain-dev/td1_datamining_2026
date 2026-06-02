@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Résultat de prédiction</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Résultat de la prédiction</h1>
+            <p>Le modèle sauvegardé a analysé le profil de l'étudiant.</p>
+        </header>
+
+        <section class="result-card">
+            <h2>{{ prediction }}</h2>
+            <div class="scores">
+                <div>
+                    <span class="number">{{ proba_reussite }}%</span>
+                    <span>Probabilité de réussite</span>
+                </div>
+                <div>
+                    <span class="number">{{ risque_echec }}%</span>
+                    <span>Risque d'échec</span>
+                </div>
+            </div>
+
+            <p><strong>Niveau de risque :</strong> {{ niveau }}</p>
+            <p><strong>Décision pédagogique :</strong> {{ decision }}</p>
+        </section>
+
+        <section class="card">
+            <h3>Variables calculées automatiquement</h3>
+            <table>
+                <tr><th>Variable</th><th>Valeur</th></tr>
+                <tr><td>Moyenne continue</td><td>{{ "%.2f"|format(data.moyenne_continue) }}</td></tr>
+                <tr><td>Engagement global</td><td>{{ "%.2f"|format(data.engagement_globale) }}</td></tr>
+                <tr><td>Absence à risque</td><td>{{ data.absance_risque }}</td></tr>
+                <tr><td>Note faible</td><td>{{ data.note_faible }}</td></tr>
+                <tr><td>Cluster étudiant</td><td>{{ data.cluster }}</td></tr>
+            </table>
+        </section>
+
+        <a class="back" href="/">Faire une autre prédiction</a>
+    </div>
+</body>
+</html>

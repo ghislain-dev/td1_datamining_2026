@@ -1,0 +1,250 @@
+import pandas as pd
+import numpy as np
+
+dataset = pd.read_csv("data/raw_etudiants_simules.csv")
+
+
+
+
+dataset.resultat.unique()
+data_clean = dataset.copy()
+data_clean = data_clean.drop_duplicates()
+data_clean.resultat.unique()
+
+data_clean["resultat"] = data_clean["resultat"].replace(
+    {
+        'Réussite' : 'Réussite',
+        'Reussite': 'Réussite',
+        'Reussi': 'Réussite',
+        'Échec': 'Échec',
+        'echec': 'Échec'
+    }
+)
+
+
+
+
+data_clean.loc[(data_clean['age'] < 16) | (data_clean['age'] > 80), 'age']= np.nan 
+
+data_clean.loc[(data_clean['presence'] < 0) | (data_clean['presence'] > 100), 'presence']= np.nan 
+
+data_clean.loc[(data_clean['participation'] < 0) | (data_clean['participation'] > 100), 'participation']= np.nan 
+
+
+
+for colonne in ['tp', 'interrogation', 'mi_session']:
+    data_clean.loc[(data_clean[colonne] < 0) | (data_clean[colonne] > 20), colonne]= np.nan 
+    
+
+colonne_numerique = ['age', 'presence','retards' ,'connexion_plateforme','participation', 'tp', 'interrogation', 'mi_session']
+
+medians = {}
+for colonne in colonne_numerique: 
+    medians[colonne] = float(data_clean[colonne].median())
+    data_clean[colonne] = data_clean[colonne].fillna(medians[colonne])
+
+data_clean["resultat_code"] = data_clean.resultat.map({'Échec': 0, 'Réussite': 1})
+if data_clean["resultat_code"].isna().any():
+    labels_inconnus = data_clean.loc[data_clean["resultat_code"].isna(), "resultat"].unique()
+    raise ValueError(f"Labels inconnus dans resultat: {labels_inconnus}")
+data_clean.to_csv("data/clean_etudiants_simules.csv", index=False, encoding='utf-8-sig')
+
+
+# feature engineering
+
+data_clean['moyenne_continue'] = (data_clean.tp + data_clean.interrogation + data_clean.mi_session) / 3
+data_clean['engagement_globale'] = 0.5 * data_clean['presence'] + 0.3 * data_clean['participation'] + 0.2 * data_clean['connexion_plateforme']
+(data_clean[['moyenne_continue', 'engagement_globale']].head())
+
+
+data_clean["absance_risque"] = np.where((data_clean['presence'] < 50), 1, 0)
+
+
+data_clean["note_faible"] = np.where((data_clean['moyenne_continue'] < 8), 1, 0)
+
+
+
+#=====================================
+# 4. clustering 
+#=====================================
+
+features_cluster = ['presence', 'participation', 'moyenne_continue', 'connexion_plateforme', 'retards']
+from sklearn.preprocessing import StandardScaler
+from sklearn.cluster import KMeans
+scaler = StandardScaler()
+x_cluster_scaled = scaler.fit_transform(data_clean[features_cluster])
+
+
+kmeans = KMeans(n_clusters=3, random_state=42, n_init=10)
+data_clean['cluster'] = kmeans.fit_predict(x_cluster_scaled)
+
+profil_clusters = data_clean.groupby('cluster')[features_cluster + ['resultat_code']].mean().round(2)
+
+profil_clusters.to_csv("outputs/profil_clusters.csv", index=True, encoding='utf-8-sig')
+
+#================================================
+# 5. entrainement d'un modèle supervisé
+#================================================
+
+features_models = [
+    'age',
+    'presence',
+    'tp',
+    'interrogation',
+    'mi_session',
+    'retards',
+    'participation', 
+    'connexion_plateforme',
+    'absance_risque',
+    'moyenne_continue',
+    'engagement_globale',
+    'note_faible',
+    'cluster',  
+    ]
+
+x = data_clean[features_models]
+y = data_clean['resultat_code']
+
+from sklearn.model_selection import train_test_split
+x_train, x_test, y_train, y_test = train_test_split(x, y, test_size=0.2, random_state=42, stratify=y)
+
+from sklearn.ensemble import RandomForestClassifier
+model = RandomForestClassifier(
+    n_estimators=200,
+    max_depth=8,
+    random_state=42,
+    class_weight='balanced'
+    )
+model.fit(x_train, y_train)
+
+#========================
+# 6. evaluation du modèle
+#========================   
+
+y_pred = model.predict(x_test)
+y_proba = model.predict_proba(x_test)[:, 1]
+
+
+from sklearn.metrics import accuracy_score, f1_score, precision_score, recall_score, confusion_matrix
+from sklearn.metrics import classification_report
+
+metreics = {
+    'accuracy': round(float(accuracy_score(y_test, y_pred)), 3),
+    'precision': round(float(precision_score(y_test, y_pred)), 3),
+    'recall': round(float(recall_score(y_test, y_pred)), 3),
+    'f1_score': round(float(f1_score(y_test, y_pred)), 3),
+    'confusion_matrix': confusion_matrix(y_test, y_pred).tolist(),
+    'classification_report': classification_report(y_test, y_pred, target_names=['Échec', 'Réussite'])
+}
+import json
+with open("outputs/metrics.json", "w", encoding='utf-8') as f:
+    json.dump(metreics, f, ensure_ascii=False, indent=4)
+
+importances = pd.DataFrame({
+    'variable': features_models,
+    'importance': model.feature_importances_
+}).sort_values(by='importance', ascending=False)
+
+importances.to_csv("outputs/importances.csv", index=False, encoding='utf-8-sig')
+
+import matplotlib.pyplot as plt
+plt.figure(figsize=(10, 6))
+plt.barh(importances['variable'], importances['importance'], color='skyblue')
+plt.xlabel('Importance')
+plt.title('Importance des variables dans le modèle Random Forest')
+plt.gca().invert_yaxis()
+plt.tight_layout()
+plt.savefig("outputs/feature_importance.png")
+
+
+#================================================
+# 7. sauvegarde du modèle
+#================================================
+
+bundle = {
+    'model': model,
+    'scaler_cluster': scaler,
+    'kmeans': kmeans,
+    'features_models': features_models,
+    'medians': medians,
+    'metrics': metreics,
+    'features_cluster' : features_cluster
+}
+
+import joblib
+joblib.dump(bundle, "model_artifacts/students_risk.joblib")
+
+#================================================
+# passage du modele a la decision 
+#================================================
+
+
+data_decision = x_test.copy()
+data_decision['resultat_reel'] = y_test.values
+data_decision['proba_reussite'] = y_proba
+
+data_decision['risque_echec'] = 1 - data_decision['proba_reussite']
+
+def decision_pedagogique(risque):
+    if risque >= 0.75:
+        return "Suivi urgent + tutorat obligatoire"
+    elif risque >= 0.5:
+        return "Alerte pédagogique + entretien avec le conseiller d'orientation"
+    elif risque >= 0.30:
+        return "Surveillance legere"
+    else:
+        return "Aucun action nécessaire"
+
+data_decision['decision'] = data_decision['risque_echec'].apply(decision_pedagogique)
+
+data_decision = data_decision.merge(
+    data_clean[["student_id"]],
+    left_index=True,
+    right_index=True,
+    how='left'
+)
+
+data_decision=data_decision[
+    ['student_id', 'proba_reussite', 'risque_echec', 'decision', 'resultat_reel'] + features_models ]
+print(data_decision)
+
+
+#==================================
+#9. sumilation de l'impact
+#==================================
+
+data_impact = data_decision.copy()
+def gain_intervention(decision):
+    if decision == 'suivi urgent + tutorat obligatiore':
+        return 0.18
+    elif decision == 'alerte pedagogique + entretien':
+        return 0.10
+    elif decision == 'surveillance legere':
+        return 0.04
+    else:
+        return 0.0
+
+data_impact["gain_attendu"] = data_impact["decision"].apply(gain_intervention)
+data_impact["probabilite_reussite_apres_intervation"]=(
+    data_impact["proba_reussite"] + data_impact["gain_attendu"]
+).clip(0,1)
+
+taux_reussite_avant =data_impact["proba_reussite"].mean() * 100
+taux_reussite_apres =data_impact["probabilite_reussite_apres_intervation"].mean() * 100
+gain_global = taux_reussite_apres - taux_reussite_avant
+
+resume_import = pd.DataFrame({
+    "indicateur":[
+        "Taux de réussite estimé avant intervention", 
+        "Taux de réussite estimé apres intervention",
+        "Gain global estimé"
+    ],
+    "valeur":[ 
+        round(taux_reussite_avant, 2), 
+        round(taux_reussite_apres, ), 
+        round(gain_global, 2),
+        ]
+})
+
+print(resume_import)
+   

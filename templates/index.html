@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Prédiction du risque d'échec</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Système intelligent de prédiction académique</h1>
+            <p>Données brutes → Nettoyage → Modèle sauvegardé → Décision → Impact</p>
+        </header>
+
+        <section class="card">
+            <h2>Entrer les informations de l'étudiant</h2>
+            <form action="/predict" method="POST">
+                <div class="grid">
+                    <label>Âge
+                        <input type="number" name="age" min="15" max="80" value="22" required>
+                    </label>
+
+                    <label>Présence (%)
+                        <input type="number" name="presence" min="0" max="100" step="0.1" value="70" required>
+                    </label>
+
+                    <label>Note TP (/20)
+                        <input type="number" name="tp" min="0" max="20" step="0.1" value="12" required>
+                    </label>
+
+                    <label>Interrogation (/20)
+                        <input type="number" name="interrogation" min="0" max="20" step="0.1" value="11" required>
+                    </label>
+
+                    <label>Mi-session (/20)
+                        <input type="number" name="mi_session" min="0" max="20" step="0.1" value="10" required>
+                    </label>
+
+                    <label>Nombre de retards
+                        <input type="number" name="retards" min="0" step="1" value="3" required>
+                    </label>
+
+                    <label>Participation (%)
+                        <input type="number" name="participation" min="0" max="100" step="0.1" value="60" required>
+                    </label>
+
+                    <label>Connexions plateforme
+                        <input type="number" name="connexion_plateforme" min="0" step="1" value="20" required>
+                    </label>
+                </div>
+
+                <button type="submit">Prédire le risque</button>
+            </form>
+        </section>
+
+        <section class="info">
+            <h3>Performance du modèle sauvegardé</h3>
+            <p>Accuracy : {{ metrics.accuracy }} | Precision : {{ metrics.precision }} | Recall : {{ metrics.recall }} | F1-score : {{ metrics.f1_score }}</p>
+        </section>
+    </div>
+</body>
+</html>

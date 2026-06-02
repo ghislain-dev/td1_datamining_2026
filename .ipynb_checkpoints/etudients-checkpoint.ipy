@@ -1,0 +1,19 @@
+import pandas as pd
+
+dataset = pd.read_csv("data/raw_etudiants_simules.csv")
+
+
+
+
+dataset.resultat.unique()
+data_clean = dataset.copy()
+data_clean.drop_duplicates()
+data_clean.resultat.unique()
+
+data_clean.resultat = data_clean.resultat.replace(
+    {
+        'Réussite' : 'Réussite',
+        'Reussite': 'Reussite',
+        'Echec': 'Echec',
+    }
+)
